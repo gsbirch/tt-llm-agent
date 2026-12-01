@@ -87,7 +87,7 @@ to play in the `tutorial` world and only in the `GAME_MASTER` role. You'll need
 to change your agent constructor to look something like this:
 ```
 def __init__(self):
-    super().__init__('barista', None, 'tutorial', tt.GM, None)
+    super().__init__('barista', world='tutorial', role=tt.GM)
 ```
 And don't forget to change the [`.env`](.env) file to match:
 ```
