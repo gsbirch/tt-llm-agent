@@ -27,7 +27,7 @@ class RandomAgent(tt.Client):
     # ID number that will be assigned to the next agent created.
     next_id = 0
     
-    def __init__(self, url='localhost', port=tt.DEFAULT_PORT):
+    def __init__(self):
         # The arguments to `tt.Client` are:
         # 1. name: This agent's name. Hard-code this. Use up to 20 letters,
         #    digits, and underscores.
@@ -44,9 +44,11 @@ class RandomAgent(tt.Client):
         #    designed to play with one type of partner.
         # 6. key: The API key used for the external API. This should be left
         #    None so the Client will read it from the environment variables.
-        # 7. url: The URL of the Tandem Tales server.
-        # 8. port: The network port of the Tandem Tales server.
-        super().__init__('random', None, None, None, None, None, url, port)
+        # 7. url: The URL of the Tandem Tales server. This should be left None
+        #    so the Client will read it from the environment variables.
+        # 8. port: The network port of the Tandem Tales server. This should be
+        #    left None so the Client will read it from environment variables.
+        super().__init__('random', None, None, None, None, None, None, None)
         self.id = RandomAgent.next_id
         RandomAgent.next_id += 1
     

@@ -60,8 +60,8 @@ computer.
 The first thing you should do to customize this agent is to change its name.
 Find the agent constructor in [`main.py`](root/app/main.py):
 ```
-def __init__(self, url='localhost', port=tt.DEFAULT_PORT):
-    super().__init__('random', None, None, None, None, None, url, port)
+def __init__(self):
+    super().__init__('random')
 ```
 Change the string `'random'` to your agent's new name.
 
@@ -86,8 +86,8 @@ master). Most agents aren't that flexible. Suppose your agent is only designed
 to play in the `tutorial` world and only in the `GAME_MASTER` role. You'll need
 to change your agent constructor to look something like this:
 ```
-def __init__(self, url='localhost', port=tt.DEFAULT_PORT):
-    super().__init__('barista', None, 'tutorial', tt.GM, None, None, url, port)
+def __init__(self):
+    super().__init__('barista', None, 'tutorial', tt.GM, None)
 ```
 And don't forget to change the [`.env`](.env) file to match:
 ```
@@ -294,6 +294,7 @@ agent.
 
 ## Version History
 
+- 1.0.0: First major release. Minor bug fixes.
 - 0.9.0: First public release.
 
 ## License
