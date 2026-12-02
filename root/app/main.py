@@ -1,23 +1,12 @@
 """
-This is an example of a Tandem Tales agent and agent factory in Python. The
-agent makes random decisions. The factory continuously creates new agents as
-they are needed by the server. Both the agent and factory print messages
-during important moments in their lifecycle to demonstrate how to use those
-methods.
+TODO
 """
-import random
-import time
 import tt
+import json
 
-class RandomAgent(tt.Client):
+class LLMBaseline(tt.Client):
     """
-    A Tandem Tales agent that makes random choices according to this policy:
-    
-    - If this is a normal turn, the agent chooses to `PASS` control to its
-      partner 30% of the time. If not passing, it chooses a non-`PASS` action
-      uniformly at random.
-    - If this is a `SUCCEED`/`FAIL` decision, the agent chooses `SUCCEED` 80% of
-      the time.
+    A Tandem Tales agent that calls an LLM to make all decisions
     
     Arguments:
         url (str): The URL of the Tandem Tales server.
@@ -26,6 +15,50 @@ class RandomAgent(tt.Client):
     
     # ID number that will be assigned to the next agent created.
     next_id = 0
+
+    JSON_RESPONSE = 'respose'
+
+    PROPOSAL_PROMPT = (
+        "You are a Game Master for an interactive narrative game. "
+        "You will be given the history and current state of the game. "
+        "The player has proposed an action, your task will be to decide whether "
+        "to accept or reject their proposal. If you accept, the action happens. "
+        "if you reject, nothing happens. In either case, the players turn ends "
+        "and control is passed to the Game Master. Make the choice that will "
+        "result in the most entertaining story for the player. This may not "
+        "always mean accepting their proposal.\n\n"
+
+        "Your response should be in JSON format. Like so:\n"
+        f"{{'{JSON_RESPONSE}': X \}}\n"
+        f"Where X is either {tt.SUCCEED} or {tt.FAIL}."
+        "Do not include any other text in your response."
+    )
+
+    NORMAL_PROMPT = (
+        "You are a Game Master for an interactive narrative game. "
+        "You will be given the history and current state of the game. "
+        "You will also be given the current choices you can make. "
+        "These are actions that you can make happen the world. "
+        "The player may or may not see these actions occur depending on their "
+        "current status and location. \n"
+        "Some actions may require the player to consent to them. In this case, "
+        "the player will get to decide whether or not the action happens. "
+        "Otherwise, the action will happen and possibly change the state if you "
+        "select it.\n"
+        "Your task is to select the next action to propose. "
+        "Pick the next action that you think will lead to the most entertaining "
+        "story for the player. "
+        "The Game Master can pick as many actions as they want before passing "
+        "the turn to the player. "
+        "However, you will only select one action now. "
+        "If you instead think the player should now take their turn, select the "
+        "final action in the list, which is to pass your turn.\n\n"
+
+        "Your response should be in JSON format. Like so:\n"
+        f"{{'{JSON_RESPONSE}': X \}}\n"
+        f"Where X is the index (an integer) of the action you would like to propose. "
+        "Do not include any other text in your response."
+    )
     
     def __init__(self):
         # The arguments to `tt.Client` are:
@@ -48,12 +81,12 @@ class RandomAgent(tt.Client):
         #    so the Client will read it from the environment variables.
         # 8. port: The network port of the Tandem Tales server. This should be
         #    left None so the Client will read it from environment variables.
-        super().__init__('random', None, None, None, None, None, None, None)
-        self.id = RandomAgent.next_id
-        RandomAgent.next_id += 1
+        super().__init__('llm', None, None, None, None, None, None, None)
+        self.id = LLMBaseline.next_id
+        LLMBaseline.next_id += 1
     
     def __str__(self):
-        return f"Random Agent {self.id}"
+        return f"LLM Baseline {self.id}"
     
     def on_connect(self, connect):
         """
@@ -82,25 +115,17 @@ class RandomAgent(tt.Client):
         count = len(choices)
         # If this is a proposal...
         if count == 2 and choices[0]['type'] == tt.SUCCEED and choices[1]['type'] == tt.FAIL:
-            # Choose to succeed 80% of the time.
-            if random.randint(1, 10) <= 8:
-                choice = 0
-            else:
-                choice = 1
+            # Call the LLM to see whether to succeed or fail
+            choice = self.call_llm_proposal(status)
         # If this is a normal turn...
         else:
             # If pass is the only option, do that.
             if count == 1:
                 choice = 0
-            # Choose to pass 30% of the time.
-            elif random.randint(1, 10) <= 3:
-                choice = count - 1
-            # Otherwise, choose a random non-pass action.
+            # Otherwise, call the LLM.
             else:
-                choice = random.randint(0, count - 2)
+                choice = self.call_llm_normal(status)
         print(f"{self} chooses: \"{choices[choice]['description']}\"")
-        # Wait a random number of seconds to create the illusion of thinking.
-        time.sleep(random.randint(2, 5))
         return choice
     
     def on_end(self, ending):
@@ -131,12 +156,50 @@ class RandomAgent(tt.Client):
         """
         print(f"{self} has disconnected.")
 
-class RandomAgentFactory(tt.Factory):
+    def history(self, status):
+        pass
+
+    def choice_list(self, status):
+        out = ""
+        for idx, a in enumerate(status['choices']):
+            out += f"[{idx+1}]: {a['description']}"
+        return out
+
+    def gen_proposal_msg(self, status):
+        """
+        Generates the user prompt sent to the LLM for proposals.
+        """
+        return ""
+
+    def call_llm_proposal(self, status):
+        """
+        Calls the LLM and parses the response for proposals.
+        """
+        response = tt.ExternalAPI.complete([self.PROPOSAL_PROMPT, self.gen_proposal_msg()])
+        j = json.loads(response)
+        choice = j[self.JSON_RESPONSE]
+        if choice == tt.SUCCEED:
+            return 1
+        return 0
+
+    def gen_normal_msg(self, status):
+        """
+        Generates the user prompt sent to the LLM for normal turns.
+        """
+        self.
+
+    def call_llm_normal(self, status):
+        """
+        Calls the LLM and parses the response for normal turns.
+        """
+        response = tt.ExternalAPI.complete([self.NORMAL_PROMPT, self.gen_normal_msg()])
+        j = json.loads(response)
+        return j[self.JSON_RESPONSE]
+
+
+class LLMBaselineFactory(tt.Factory):
     """
-    This factory creates new agents as they are needed by the server. A single
-    agent only exists for one story session. When an agent that is waiting for a
-    session finds a partner, this factory starts a new agent to take that
-    agent's place.
+    TODO
     
     Arguments:
         max (int): The maximum number of clients that may be running at a time
@@ -147,7 +210,7 @@ class RandomAgentFactory(tt.Factory):
         super().__init__(max)
     
     def __str__(self):
-        return 'Random Agent Factory'
+        return 'LLM Baseline Factory'
     
     def on_start(self):
         """
@@ -159,7 +222,7 @@ class RandomAgentFactory(tt.Factory):
         """
         Required: Creates a new client.
         """
-        return RandomAgent()
+        return LLMBaseline()
     
     def on_close(self):
         """
@@ -176,5 +239,5 @@ class RandomAgentFactory(tt.Factory):
         print(f"{self} has stopped.")
 
 # Start a new factory and run until it is closed or interrupted.
-factory = RandomAgentFactory()
+factory = LLMBaselineFactory()
 factory.run()
