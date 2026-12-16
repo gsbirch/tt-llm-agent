@@ -18,69 +18,58 @@ class LLMBaseline(tt.Client):
 
     JSON_RESPONSE = 'respose'
 
+    SYSTEM_NORMAL = "You are a Game Master for an interactive narrative game. " \
+    "I will tell you what has happened so far and give you a list of what actions can happen next. " \
+    "Your job is to select the best action to happen next in the story. " \
+    "If instead you believe the player should now decide what happens next, select the last action, which is to pass your turn."
+
+    SYSTEM_PROPOSAL = "You are a Game Master for an interactive narrative game. " \
+    "The player of the game has proposed an action that they would like to take, your task will be to decide whether " \
+    "to accept or reject their proposal. If you accept, the action will happen. Otherwise, nothing will happen."
+
+    DOMAIN = "This story is set in a world called The Crown. The " \
+    "kingdom is without a ruler. The would-be Heir to the throne has just had their " \
+    "magical Crown stolen by a Bandit. Anyone who brings the Crown to the Palace " \
+    "has the power to become enthroned as the new monarch. Other contenders " \
+    "include the Guard in service to the Heir, or the potion-toting Alchemist. Players " \
+    "choose their own paths for the Adventurer: to help restore the Heir, to help " \
+    "someone else usurp the throne, or even to become the monarch themselves. "
+
+    PROMPT_NORMAL = "Pick the next action that you think will lead to the most entertaining " \
+    "story for the player. The Game Master can pick as many actions as they want before passing " \
+    "the turn to the player. However, you will only select one action now. " \
+    "Note that just because an action is possible does not mean it makes sense. For each action, consider it strictly from the perspective " \
+    "of the character taking it. Ask yourself: given what that character currently believes and wants, would they choose to do this? A " \
+    "character can only act on what they know and believe to be true right now. They cannot know things they have not observed, and " \
+    "they would not take actions that conflict with their own goals.\n" \
+    "Your response should be in JSON format. Like so:\n" \
+    f"{{'{JSON_RESPONSE}': X \}}\n" \
+    "Where X is the index (an integer) of the action you would like to propose. " \
+    "Do not include any other text in your response.\n" \
+    "Only select actions that make sense. Do not select actions that are possible but unmotivated. Do not use knowledge that the " \
+    "acting character would not have. Do not invent new characters, objects, or actions. If none of the actions make sense return the index " \
+    "of the last action, which is to pass the turn."
+
+    PROMPT_PROPOSAL = "The player has proposed the following action:" \
+    ""
+
     PROPOSAL_PROMPT = (
-        "You are a Game Master for an interactive narrative game. "
-        "You will be given the history and current state of the game. "
-        "The player has proposed an action, your task will be to decide whether "
-        "to accept or reject their proposal. If you accept, the action happens. "
-        "if you reject, nothing happens. In either case, the players turn ends "
-        "and control is passed to the Game Master. Make the choice that will "
-        "result in the most entertaining story for the player. This may not "
-        "always mean accepting their proposal.\n\n"
-
-        "Your response should be in JSON format. Like so:\n"
-        f"{{'{JSON_RESPONSE}': X \}}\n"
-        f"Where X is either {tt.SUCCEED} or {tt.FAIL}."
-        "Do not include any other text in your response."
-    )
-
-    NORMAL_PROMPT = (
-        "You are a Game Master for an interactive narrative game. "
-        "You will be given the history and current state of the game. "
-        "You will also be given the current choices you can make. "
-        "These are actions that you can make happen the world. "
-        "The player may or may not see these actions occur depending on their "
-        "current status and location. \n"
-        "Some actions may require the player to consent to them. In this case, "
-        "the player will get to decide whether or not the action happens. "
-        "Otherwise, the action will happen and possibly change the state if you "
-        "select it.\n"
-        "Your task is to select the next action to propose. "
-        "Pick the next action that you think will lead to the most entertaining "
-        "story for the player. "
-        "The Game Master can pick as many actions as they want before passing "
-        "the turn to the player. "
-        "However, you will only select one action now. "
-        "If you instead think the player should now take their turn, select the "
-        "final action in the list, which is to pass your turn.\n\n"
-
-        "Your response should be in JSON format. Like so:\n"
-        f"{{'{JSON_RESPONSE}': X \}}\n"
-        f"Where X is the index (an integer) of the action you would like to propose. "
-        "Do not include any other text in your response."
-    )
+            "You are a Game Master for an interactive narrative game. "
+            "You will be given the history and current state of the game. "
+            "The player has proposed an action, your task will be to decide whether "
+            "to accept or reject their proposal. If you accept, the action happens. "
+            "if you reject, nothing happens. In either case, the players turn ends "
+            "and control is passed to the Game Master. Make the choice that will "
+            "result in the most entertaining story for the player. This may not "
+            "always mean accepting their proposal.\n\n"
     
+            "Your response should be in JSON format. Like so:\n"
+            f"{{'{JSON_RESPONSE}': X \}}\n"
+            f"Where X is either {tt.SUCCEED} or {tt.FAIL}."
+            "Do not include any other text in your response."
+        )
+
     def __init__(self):
-        # The arguments to `tt.Client` are:
-        # 1. name: This agent's name. Hard-code this. Use up to 20 letters,
-        #    digits, and underscores.
-        # 2. password: This should be left None so the Client will read it from
-        #    the environment variables. Do not hard-code the password.
-        # 3. world: The name of the world the agent wants to play in. Leave this
-        #    None to play any world. Hard-code this if the agent is only
-        #    designed to play in one story world.
-        # 4. role: The role this client will have, which is either tt.PLAYER or
-        #    tt.GM (for game master), or None for either role. Hard-code this if
-        #    the agent is only designed to play as one role.
-        # 5. partner: The partner this agent wants to play with. Leave this
-        #    None to play with any partner. Hard-code this if the agent is only
-        #    designed to play with one type of partner.
-        # 6. key: The API key used for the external API. This should be left
-        #    None so the Client will read it from the environment variables.
-        # 7. url: The URL of the Tandem Tales server. This should be left None
-        #    so the Client will read it from the environment variables.
-        # 8. port: The network port of the Tandem Tales server. This should be
-        #    left None so the Client will read it from environment variables.
         super().__init__('llm', None, None, None, None, None, None, None)
         self.id = LLMBaseline.next_id
         LLMBaseline.next_id += 1
@@ -99,13 +88,6 @@ class LLMBaseline(tt.Client):
         Optional: Runs when the client starts its session.
         """
         print(f"{self} has started its session as the {role} in world \"{world['name']}\".")
-    
-    def on_update(self, status):
-        """
-        Optional: Runs each time the client sees a story world update, whether
-        or not it is the client's turn.
-        """
-        pass
     
     def on_choice(self, status):
         """
@@ -157,25 +139,49 @@ class LLMBaseline(tt.Client):
         print(f"{self} has disconnected.")
 
     def history(self, status):
-        pass
+        """
+        Generates a string describing the story so far.
+        """
+        output = "These are the events that have happened so far in the story:\n"
+        for t in status['history']:
+            output += t['description'] + '\n'
+        # trim the last newline
+        return output[0:-1]
+
+    def state(self, status):
+        """
+        Generates a string describing the current state.
+        """
+        output = f"This is the current situation after those events: {status['description']}"
+        return output
 
     def choice_list(self, status):
-        out = ""
+        out = "These are all of the actions that could possibly happen next:\n"
         for idx, a in enumerate(status['choices']):
-            out += f"[{idx+1}]: {a['description']}"
-        return out
+            out += f"[{idx+1}]: {a['description']}\n"
+        # Trim the last newline
+        return out[0:-1]
 
     def gen_proposal_msg(self, status):
         """
         Generates the user prompt sent to the LLM for proposals.
         """
-        return ""
+        # This LLM prompt is based on the one used previously by Senanayake in
+        # this work: https://cs.uky.edu/~sgware/reading/papers/senanayake2026narrative.pdf
+        big_prompt = (
+                    self.DOMAIN + '\n' +
+                    self.history(status) + '\n' + 
+                    self.state(status) + '\n' + 
+                    self.choice_list(status) + '\n' +
+                    self.PROMPT_PROPOSAL
+                )
+        return big_prompt
 
     def call_llm_proposal(self, status):
         """
         Calls the LLM and parses the response for proposals.
         """
-        response = tt.ExternalAPI.complete([self.PROPOSAL_PROMPT, self.gen_proposal_msg()])
+        response = tt.ExternalAPI.complete([self.SYSTEM_PROPOSAL, self.gen_proposal_msg()])
         j = json.loads(response)
         choice = j[self.JSON_RESPONSE]
         if choice == tt.SUCCEED:
@@ -186,13 +192,22 @@ class LLMBaseline(tt.Client):
         """
         Generates the user prompt sent to the LLM for normal turns.
         """
-        self.
+        # This LLM prompt is based on the one used previously by Senanayake in
+        # this work: https://cs.uky.edu/~sgware/reading/papers/senanayake2026narrative.pdf
+        big_prompt = (
+            self.DOMAIN + '\n' +
+            self.history(status) + '\n' + 
+            self.state(status) + '\n' + 
+            self.choice_list(status) + '\n' +
+            self.PROMPT_NORMAL
+        )
+        return big_prompt
 
     def call_llm_normal(self, status):
         """
         Calls the LLM and parses the response for normal turns.
         """
-        response = tt.ExternalAPI.complete([self.NORMAL_PROMPT, self.gen_normal_msg()])
+        response = tt.ExternalAPI.complete([self.SYSTEM_NORMAL, self.gen_normal_msg()])
         j = json.loads(response)
         return j[self.JSON_RESPONSE]
 
